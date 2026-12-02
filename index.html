@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Facundo Maidana — Canje de acceso al Workshop</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --accent: #111827;
+      --accent-hover: #1F2937;
+    }
+    body {
+      background-color: var(--bg-page);
+    }
+    .btn-primary {
+      background-color: var(--accent);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 text-slate-900 antialiased">
+  <main class="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+    <header class="text-center mb-6">
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Facundo Maidana</h1>
+      <p class="mt-1 text-sm text-slate-500">Canje de acceso al Workshop</p>
+    </header>
+
+    <!-- Alerta de error -->
+    <div id="errorAlert" class="hidden mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+      <span id="errorMessage"></span>
+    </div>
+
+    <!-- Formulario de canje -->
+    <form id="redeemForm" class="space-y-4" novalidate>
+      <!-- Badge cuando ?code= viene en la URL -->
+      <div id="codeBadgeContainer" class="hidden">
+        <span class="block text-xs font-medium uppercase tracking-wider text-slate-500 mb-1.5">Código detectado</span>
+        <div class="inline-flex items-center gap-2 rounded-lg bg-slate-100 border border-slate-200 px-3 py-1.5">
+          <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          <span id="codeBadgeText" class="font-mono text-sm font-semibold text-slate-800"></span>
+        </div>
+      </div>
+
+      <!-- Input manual cuando no viene ?code= -->
+      <div id="codeInputContainer" class="hidden">
+        <label for="codeInput" class="block text-sm font-medium text-slate-700 mb-1">Código de acceso</label>
+        <input
+          id="codeInput"
+          type="text"
+          autocomplete="off"
+          placeholder="FM-XXXX-XXXX"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm uppercase placeholder:normal-case placeholder:font-sans focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+        />
+      </div>
+
+      <div>
+        <label for="nombreInput" class="block text-sm font-medium text-slate-700 mb-1">Nombre completo</label>
+        <input
+          id="nombreInput"
+          type="text"
+          required
+          autocomplete="name"
+          placeholder="Ej. María González"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+        />
+      </div>
+
+      <div>
+        <label for="emailInput" class="block text-sm font-medium text-slate-700 mb-1">Correo Gmail</label>
+        <input
+          id="emailInput"
+          type="email"
+          required
+          autocomplete="email"
+          placeholder="tu.nombre@gmail.com"
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+        />
+        <p class="mt-1.5 text-xs text-slate-500">
+          Debe ser tu cuenta de Google (<span class="font-medium text-slate-700">@gmail.com</span>) para habilitar el acceso inmediato.
+        </p>
+      </div>
+
+      <button
+        id="submitBtn"
+        type="submit"
+        class="btn-primary w-full rounded-xl px-4 py-3 text-sm font-semibold text-white transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        <svg id="spinner" class="hidden h-4 w-4 animate-spin text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+        <span id="submitText">Canjear acceso</span>
+      </button>
+    </form>
+
+    <!-- Estado de éxito -->
+    <section id="successView" class="hidden text-center space-y-4">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+        <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+      <div>
+        <h2 class="text-lg font-semibold text-slate-900">¡Acceso habilitado!</h2>
+        <p class="mt-1 text-sm text-slate-600">
+          Ya tenés permiso para ver los videos del workshop con tu cuenta de Google.
+        </p>
+      </div>
+      <a
+        id="driveLink"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn-primary block w-full rounded-xl px-4 py-3.5 text-sm font-semibold text-white transition"
+      >
+        Abrir videos en Google Drive
+      </a>
+      <p class="text-xs text-slate-500">
+        También vas a encontrar la carpeta en la sección <span class="font-medium text-slate-700">"Compartidos conmigo"</span> de tu Google Drive.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbzJLPpe5pLD5Q6jmqGW61UYLsOqRVCRm2TCbQNGLM-mkTwaHb0SZV8kABCAvt2hem0EIA/exec";
+
+    const params = new URLSearchParams(window.location.search);
+    const urlCode = (params.get("code") || "").trim();
+
+    const codeBadgeContainer = document.getElementById("codeBadgeContainer");
+    const codeBadgeText = document.getElementById("codeBadgeText");
+    const codeInputContainer = document.getElementById("codeInputContainer");
+    const codeInput = document.getElementById("codeInput");
+    const nombreInput = document.getElementById("nombreInput");
+    const emailInput = document.getElementById("emailInput");
+    const redeemForm = document.getElementById("redeemForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const spinner = document.getElementById("spinner");
+    const submitText = document.getElementById("submitText");
+    const errorAlert = document.getElementById("errorAlert");
+    const errorMessage = document.getElementById("errorMessage");
+    const successView = document.getElementById("successView");
+    const driveLink = document.getElementById("driveLink");
+
+    if (urlCode) {
+      codeBadgeText.textContent = urlCode.toUpperCase();
+      codeBadgeContainer.classList.remove("hidden");
+    } else {
+      codeInputContainer.classList.remove("hidden");
+    }
+
+    function showError(msg) {
+      errorMessage.textContent = msg;
+      errorAlert.classList.remove("hidden");
+    }
+
+    function clearError() {
+      errorAlert.classList.add("hidden");
+      errorMessage.textContent = "";
+    }
+
+    function setLoading(loading) {
+      submitBtn.disabled = loading;
+      spinner.classList.toggle("hidden", !loading);
+      submitText.textContent = loading ? "Procesando..." : "Canjear acceso";
+    }
+
+    redeemForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+
+      const code = (urlCode || codeInput.value).trim().toUpperCase();
+      const nombre = nombreInput.value.trim();
+      const email = emailInput.value.trim().toLowerCase();
+
+      if (!code) {
+        showError("Ingresá tu código de acceso.");
+        return;
+      }
+      if (!nombre) {
+        showError("Ingresá tu nombre completo.");
+        return;
+      }
+      if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
+        showError("Ingresá un correo válido terminado en @gmail.com.");
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ code, nombre, email }),
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showError(data.error || "No se pudo validar el código. Verificá los datos.");
+          return;
+        }
+
+        driveLink.href = data.driveUrl;
+        redeemForm.classList.add("hidden");
+        successView.classList.remove("hidden");
+      } catch (_err) {
+        showError("Error de conexión. Intentá nuevamente en unos segundos.");
+      } finally {
+        setLoading(false);
+      }
+    });
+  </script>
+</body>
+</html>
